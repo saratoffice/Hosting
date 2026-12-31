@@ -1,4 +1,3 @@
-
 (function () {
   "use strict";
 
@@ -684,11 +683,11 @@
 
     const containers = {};
 
-tabButtons.forEach(function (btn) {
-  const category = btn.getAttribute("data-category");
-  containers[category] = document.getElementById("tab-" + category);
-});
-    
+    tabButtons.forEach(function (btn) {
+      const category = btn.getAttribute("data-category");
+      containers[category] = document.getElementById("tab-" + category);
+    });
+
     function activateTab(category) {
 
       // Update active tab
