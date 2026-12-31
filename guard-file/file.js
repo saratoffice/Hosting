@@ -16,7 +16,7 @@
     "Rules",
     "Orders",
     "Paddy Msp",
-    "Procurement",
+    "Procurement Guideline",
     "Food Policy",
     "Miscellaneous"
   ];
