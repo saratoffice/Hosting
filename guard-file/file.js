@@ -682,30 +682,13 @@
 
     const tabButtons = tabStrip.querySelectorAll(".tab-item");
 
-    const containers = {
+    const containers = {};
 
-      AllFiles: document.getElementById("tab-AllFiles"),
-
-      Act: document.getElementById("tab-Act"),
-
-      Rules: document.getElementById("tab-Rules"),
-
-      Order: document.getElementById("tab-Order"),
-
-      MSP: document.getElementById("tab-MSP"),
-
-      Procurement: document.getElementById("tab-Procurement"),
-
-      Food: document.getElementById("tab-Food"),
-
-      Misc: document.getElementById("tab-Misc"),
-
-      "Govt Calendars": document.getElementById(
-        "tab-Govt Calendars"
-      )
-
-    };
-
+tabButtons.forEach(function (btn) {
+  const category = btn.getAttribute("data-category");
+  containers[category] = document.getElementById("tab-" + category);
+});
+    
     function activateTab(category) {
 
       // Update active tab
