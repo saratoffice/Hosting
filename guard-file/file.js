@@ -340,20 +340,36 @@
 
   function populateTableForCategory(category) {
 
+    console.log("Loading category:", category);
+
     const tabDiv = document.getElementById(`tab-${category}`);
 
-    if (!tabDiv) return;
+    if (!tabDiv) {
+        console.error("Tab container not found:", category);
+        return;
+    }
 
     const placeholder = tabDiv.querySelector(
-      ".csv-table-placeholder"
+        ".csv-table-placeholder"
     );
 
-    if (!placeholder) return;
+    if (!placeholder) {
+        console.error("Placeholder not found:", category);
+        return;
+    }
+
+    const filtered = allFilesData.filter(function(row) {
+        return normalizeCategory(row["Category"]) ===
+            normalizeCategory(category);
+    });
+
+    console.log(
+        "Category:", category,
+        "Matching records:", filtered.length
+    );
 
     placeholder.innerHTML = buildTableHTML(category);
-
-  }
-
+}
   function loadAllCSVTables() {
 
     updateAllPlaceholders("⏳ Loading documents...");
