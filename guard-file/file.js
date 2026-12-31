@@ -13,13 +13,13 @@
     "https://raw.githubusercontent.com/saratoffice/office/main/calendars.html";
 
   const CATEGORIES = [
-    "Act",
+    "Acts",
     "Rules",
-    "Order",
-    "MSP",
+    "Orders",
+    "Paddy Msp",
     "Procurement",
-    "Food",
-    "Misc"
+    "Food Policy",
+    "Miscellaneous"
   ];
 
   let allFilesData = [];
