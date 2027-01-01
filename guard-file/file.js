@@ -8,6 +8,12 @@
   const ALL_FILES_CSV_URL =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTagonyub0K84Tg9xZVxeLhQ8rfb417bTqKwSP3xzhkQ5mbnZY6mOFFdB6kK8Hl0EZtYY7t3e8qd-kO/pub?gid=51131841&single=true&output=csv";
 
+  // gid of the "Calendars" tab
+  const CALENDARS_GID = "PASTE_CALENDARS_GID_HERE";
+
+  const CALENDARS_CSV_URL =
+    ALL_FILES_CSV_URL.replace(/gid=\d+/, "gid=" + CALENDARS_GID);
+
   const GOVT_CALENDARS_URL =
     "https://raw.githubusercontent.com/saratoffice/office/main/calendars.html";
 
@@ -141,86 +147,91 @@
       return allFilesDataPromise;
     }
 
-    allFilesDataPromise = new Promise(function (resolve, reject) {
+    function parseCSV(url) {
+      return new Promise(function (resolve, reject) {
+        Papa.parse(url, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: function (results) {
+            resolve(results.data || []);
+          },
+          error: reject
+        });
+      });
+    }
 
-      Papa.parse(ALL_FILES_CSV_URL, {
+    allFilesDataPromise = Promise.all([
+      parseCSV(ALL_FILES_CSV_URL),
 
-        download: true,
-        header: true,
-        skipEmptyLines: true,
+      // If this sheet fails, the other tabs still load
+      parseCSV(CALENDARS_CSV_URL).catch(function (error) {
+        console.warn("Calendars sheet not loaded:", error);
+        return [];
+      })
+    ])
+      .then(function (sheets) {
 
-        complete: function (results) {
-
-          if (results.errors && results.errors.length) {
-            console.warn("CSV parsing warnings:", results.errors);
-          }
-
-          const data = results.data || [];
-
-          if (data.length === 0) {
-            reject(new Error("No document records found."));
-            return;
-          }
-
-          allFilesData = data.map(function (row) {
-
-            const dateInfo = formatDate(row["Date"]);
-
-            return {
-              "S.N": row["S.N"] || "",
-              "Folder Name": row["Folder Name"] || "",
-              "Category": String(row["Category"] || "").trim(),
-              "Letter No.": row["Letter No."] || "",
-              "Date": dateInfo.display,
-              "SortDate": dateInfo.sort,
-              "Subject": String(row["Subject"] || "")
-                .replace(/_/g, " ")
-                .replace(/\.pdf$/i, "")
-                .trim(),
-
-              // Short link; falls back to the Drive link if there is no ID
-              "Link": row["Download ID"]
-                ? getSafeURL(
-                    "https://saratrout.in/downloads/" +
-                    String(row["Category"] || "").replace(/ /g, "") +
-                    "/" + row["Download ID"]
-                  )
-                : getSafeURL(row["Link"]),
-              "File ID": row["File ID"] || "",
-              "Button": row["Button"] || "",
-              "Direct Google Link": row["Direct Google Link"] || "",
-              "Download ID": row["Download ID"] || "",
-              "htaccess link": row["htaccess link"] || "",
-              "File Size (MB)": row["File Size (MB)"] || "",
-              "File Created Date": row["File Created Date"] || ""
-
-            };
-
-          }).filter(function (row) {
-            return row.Subject || row.Link;
-          });
-
-          if (allFilesData.length === 0) {
-            reject(new Error("No valid documents found."));
-            return;
-          }
-
-          console.log(
-            "Successfully loaded documents:",
-            allFilesData.length
+        // Calendars themselves stay out of the document tabs
+        const yearly = sheets[1].filter(function (row) {
+          return YEAR_FIRST_CATEGORIES.includes(
+            normalizeCategory(row["Category"])
           );
+        });
 
-          resolve(allFilesData);
+        // A file present in both sheets is shown once
+        const yearlyIds = new Set(yearly.map(function (row) {
+          return row["Download ID"];
+        }));
 
-        },
+        const data = sheets[0].filter(function (row) {
+          return !yearlyIds.has(row["Download ID"]);
+        }).concat(yearly);
 
-        error: function (error) {
-          reject(error);
-        }
+      allFilesData = data.map(function (row) {
 
+        const dateInfo = formatDate(row["Date"]);
+
+        return {
+          "S.N": row["S.N"] || "",
+          "Folder Name": row["Folder Name"] || "",
+          "Category": String(row["Category"] || "").trim(),
+          "Letter No.": row["Letter No."] || "",
+          "Date": dateInfo.display,
+          "SortDate": dateInfo.sort,
+          "Subject": String(row["Subject"] || "")
+            .replace(/_/g, " ")
+            .replace(/\.pdf$/i, "")
+            .trim(),
+
+          // Short link; falls back to the Drive link if there is no ID
+          "Link": row["Download ID"]
+            ? getSafeURL(
+                "https://saratrout.in/downloads/" +
+                String(row["Category"] || "").replace(/ /g, "") +
+                "/" + row["Download ID"]
+              )
+            : getSafeURL(row["Link"]),
+          "File ID": row["File ID"] || "",
+          "Button": row["Button"] || "",
+          "Direct Google Link": row["Direct Google Link"] || "",
+          "Download ID": row["Download ID"] || "",
+          "htaccess link": row["htaccess link"] || "",
+          "File Size (MB)": row["File Size (MB)"] || "",
+          "File Created Date": row["File Created Date"] || ""
+
+        };
+
+      }).filter(function (row) {
+        return row.Subject || row.Link;
       });
 
-    });
+      if (allFilesData.length === 0) {
+        throw new Error("No valid documents found.");
+      }
+
+          return allFilesData;
+      });
 
     return allFilesDataPromise;
   }
