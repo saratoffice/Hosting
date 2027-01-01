@@ -178,7 +178,14 @@
                 .replace(/\.pdf$/i, "")
                 .trim(),
 
-              "Link": getSafeURL(row["Link"]),
+              // Short link; falls back to the Drive link if there is no ID
+              "Link": row["Download ID"]
+                ? getSafeURL(
+                    "https://saratrout.in/downloads/" +
+                    String(row["Category"] || "").replace(/ /g, "") +
+                    "/" + row["Download ID"]
+                  )
+                : getSafeURL(row["Link"]),
               "File ID": row["File ID"] || "",
               "Button": row["Button"] || "",
               "Direct Google Link": row["Direct Google Link"] || "",
