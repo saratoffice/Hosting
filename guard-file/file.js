@@ -21,6 +21,13 @@
     "Miscellaneous"
   ];
 
+  // Categories named by season/year: the year in the name decides the order
+  const YEAR_FIRST_CATEGORIES = [
+    "food policy",
+    "paddy msp",
+    "procurement guideline"
+  ];
+
   let allFilesData = [];
   let allFilesDataPromise = null;
   let allFilesDataTable = null;
@@ -91,6 +98,37 @@
       display: value,
       sort: ""
     };
+  }
+
+  // ==========================================
+  // SORTING FOR CATEGORY TABS
+  // ==========================================
+
+  // Year taken from the name, e.g. "KMS 2026-27" gives 2026
+  function getNameYear(text) {
+    const match = String(text || "").match(/(?<!\d)(?:19|20)\d{2}(?!\d)/);
+    return match ? Number(match[0]) : 0;
+  }
+
+  // Newest first
+  function compareDocuments(a, b, category) {
+
+    const byYear = getNameYear(b.Subject) - getNameYear(a.Subject);
+
+    const byDate = (b.SortDate || "").localeCompare(a.SortDate || "");
+
+    const byName = b.Subject.localeCompare(a.Subject, undefined, {
+      numeric: true,
+      sensitivity: "base"
+    });
+
+    const yearFirst = YEAR_FIRST_CATEGORIES.includes(
+      normalizeCategory(category)
+    );
+
+    return yearFirst
+      ? byYear || byDate || byName
+      : byDate || byYear || byName;
   }
 
   // ==========================================
@@ -265,6 +303,10 @@
 
     });
 
+    filtered.sort(function (a, b) {
+      return compareDocuments(a, b, category);
+    });
+
     const tableHeader = `
       <table class="csv-table">
         <thead>
@@ -340,36 +382,25 @@
 
   function populateTableForCategory(category) {
 
-    console.log("Loading category:", category);
-
     const tabDiv = document.getElementById(`tab-${category}`);
 
     if (!tabDiv) {
-        console.error("Tab container not found:", category);
-        return;
+      console.error("Tab container not found:", category);
+      return;
     }
 
     const placeholder = tabDiv.querySelector(
-        ".csv-table-placeholder"
+      ".csv-table-placeholder"
     );
 
     if (!placeholder) {
-        console.error("Placeholder not found:", category);
-        return;
+      console.error("Placeholder not found:", category);
+      return;
     }
 
-    const filtered = allFilesData.filter(function(row) {
-        return normalizeCategory(row["Category"]) ===
-            normalizeCategory(category);
-    });
-
-    console.log(
-        "Category:", category,
-        "Matching records:", filtered.length
-    );
-
     placeholder.innerHTML = buildTableHTML(category);
-}
+  }
+
   function loadAllCSVTables() {
 
     updateAllPlaceholders("⏳ Loading documents...");
@@ -798,4 +829,3 @@
   });
 
 })();
-
